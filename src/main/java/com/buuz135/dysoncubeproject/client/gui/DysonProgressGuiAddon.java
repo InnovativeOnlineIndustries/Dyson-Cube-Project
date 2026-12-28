@@ -14,7 +14,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-import java.awt.*;
+import java.awt.Rectangle;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,29 +39,25 @@ public class DysonProgressGuiAddon extends BasicScreenAddon {
         return 8 * 6 + 4;
     }
 
+    private static Component value(String value) {
+        return Component.literal(value).withStyle(ChatFormatting.WHITE);
+    }
+
+    @Override
+    public void drawForegroundLayer(GuiGraphicsExtractor guiGraphics, Screen screen, IAssetProvider iAssetProvider, int guiX, int guiY, int mouseX, int mouseY, float partialTicks) {
+
+    }
+
     @Override
     public void drawBackgroundLayer(GuiGraphicsExtractor guiGraphics, Screen screen, IAssetProvider iAssetProvider, int guiX, int guiY, int mouseX, int mouseY, float partialTicks) {
-        var dyson = ClientDysonSphere.DYSON_SPHERE_PROGRESS.getSpheres().getOrDefault(dysonID.get(), new DysonSphereStructure());
-        var y = 0;
-        guiGraphics.text(Minecraft.getInstance().font, Component.translatable("gui.dysoncubeproject.dyson_information").withStyle(ChatFormatting.BLUE), this.getPosX() + guiX, this.getPosY() + guiY, 0xFFFFFFFF, false);
-        ++y;
-        guiGraphics.text(Minecraft.getInstance().font, Component.translatable("gui.dysoncubeproject.progress", new DecimalFormat().format(dyson.getProgress() * 100)).withStyle(ChatFormatting.BLUE), this.getPosX() + guiX, this.getPosY() + guiY + Minecraft.getInstance().font.lineHeight * y, 0xFFFFFFFF, false);
-        ++y;
-        guiGraphics.text(Minecraft.getInstance().font, Component.translatable("gui.dysoncubeproject.power_gen", NumberUtils.getFormatedBigNumber(dyson.getSolarPanels() * Config.POWER_PER_SAIL)).withStyle(ChatFormatting.BLUE), this.getPosX() + guiX, this.getPosY() + guiY + Minecraft.getInstance().font.lineHeight * y, 0xFFFFFFFF, false);
-        ++y;
-        guiGraphics.text(Minecraft.getInstance().font, Component.translatable("gui.dysoncubeproject.power_con", NumberUtils.getFormatedBigNumber(dyson.getLastConsumedPower())).withStyle(ChatFormatting.BLUE), this.getPosX() + guiX, this.getPosY() + guiY + Minecraft.getInstance().font.lineHeight * y, 0xFFFFFFFF, false);
-        ++y;
-        guiGraphics.text(Minecraft.getInstance().font, Component.translatable("gui.dysoncubeproject.beams", new DecimalFormat().format(dyson.getBeams())).withStyle(ChatFormatting.BLUE), this.getPosX() + guiX, this.getPosY() + guiY + Minecraft.getInstance().font.lineHeight * y, 0xFFFFFFFF, false);
-        ++y;
-        guiGraphics.text(Minecraft.getInstance().font, Component.translatable("gui.dysoncubeproject.sails", new DecimalFormat().format(dyson.getSolarPanels()), NumberUtils.getFormatedBigNumber(dyson.getMaxSolarPanels())).withStyle(ChatFormatting.BLUE), this.getPosX() + guiX, this.getPosY() + guiY + Minecraft.getInstance().font.lineHeight * y, 0xFFFFFFFF, false);
-        ++y;
-        if (dyson.getSolarPanels() >= dyson.getMaxSolarPanels() && dyson.getSolarPanels() < Config.MAX_SOLAR_PANELS) {
-            guiGraphics.text(Minecraft.getInstance().font, Component.translatable("gui.dysoncubeproject.needs_more_beams").withStyle(ChatFormatting.RED), this.getPosX() + guiX, this.getPosY() + guiY + Minecraft.getInstance().font.lineHeight * y, 0xFFFFFFFF, false);
-            ++y;
+        var font = Minecraft.getInstance().font;
+        var lines = getInformationLines(true);
+        Rectangle area = new Rectangle(this.getPosX() + guiX - 4, this.getPosY() + guiY - 4, 112, font.lineHeight * lines.size() + 4);
+        guiGraphics.fill(area.x, area.y, area.x + area.width, area.y + area.height, 0xFF20262C);
+        for (int y = 0; y < lines.size(); y++) {
+            guiGraphics.text(font, lines.get(y), this.getPosX() + guiX, this.getPosY() + guiY + font.lineHeight * y, 0xFFFFFFFF, false);
         }
 
-
-        Rectangle area = new Rectangle(this.getPosX() + guiX - 4, this.getPosY() + guiY - 4, 112, Minecraft.getInstance().font.lineHeight * y + 4);
         AssetUtil.drawHorizontalLine(guiGraphics, area.x, area.x + area.width, area.y, DCPContent.CYAN_COLOR);
         AssetUtil.drawHorizontalLine(guiGraphics, area.x, area.x + area.width, area.y + area.height, DCPContent.CYAN_COLOR);
         AssetUtil.drawVerticalLine(guiGraphics, area.x, area.y, area.y + area.height, DCPContent.CYAN_COLOR);
@@ -71,20 +67,25 @@ public class DysonProgressGuiAddon extends BasicScreenAddon {
     }
 
     @Override
-    public void drawForegroundLayer(GuiGraphicsExtractor guiGraphics, Screen screen, IAssetProvider iAssetProvider, int guiX, int guiY, int mouseX, int mouseY, float partialTicks) {
-
+    public List<Component> getTooltipLines() {
+        return getInformationLines(false);
     }
 
-    @Override
-    public List<Component> getTooltipLines() {
+    private List<Component> getInformationLines(boolean compact) {
         var list = new ArrayList<Component>();
         var dyson = ClientDysonSphere.DYSON_SPHERE_PROGRESS.getSpheres().getOrDefault(dysonID.get(), new DysonSphereStructure());
-        list.add(Component.translatable("gui.dysoncubeproject.dyson_information").withColor(DCPContent.CYAN_COLOR & 0xFFFFFF));
-        list.add(Component.translatable("gui.dysoncubeproject.progress", new DecimalFormat().format(dyson.getProgress() * 100)).withStyle(ChatFormatting.WHITE));
-        list.add(Component.translatable("gui.dysoncubeproject.power_gen", new DecimalFormat().format((long) dyson.getSolarPanels() * Config.POWER_PER_SAIL)).withStyle(ChatFormatting.WHITE));
-        list.add(Component.translatable("gui.dysoncubeproject.power_con", new DecimalFormat().format(dyson.getLastConsumedPower())).withStyle(ChatFormatting.WHITE));
-        list.add(Component.translatable("gui.dysoncubeproject.beams", new DecimalFormat().format(dyson.getBeams())).withStyle(ChatFormatting.WHITE));
-        list.add(Component.translatable("gui.dysoncubeproject.sails", new DecimalFormat().format(dyson.getSolarPanels()), new DecimalFormat().format(dyson.getMaxSolarPanels())).withStyle(ChatFormatting.WHITE));
+        var format = new DecimalFormat();
+        long powerGen = (long) dyson.getSolarPanels() * Config.POWER_PER_SAIL;
+        String generation = compact ? NumberUtils.getFormatedBigNumber(powerGen) : format.format(powerGen);
+        String consumption = compact ? NumberUtils.getFormatedBigNumber(dyson.getLastConsumedPower()) : format.format(dyson.getLastConsumedPower());
+        String maxSails = compact ? NumberUtils.getFormatedBigNumber(dyson.getMaxSolarPanels()) : format.format(dyson.getMaxSolarPanels());
+        var energyUnit = Component.literal("FE").withStyle(ChatFormatting.DARK_AQUA);
+        list.add(Component.translatable("gui.dysoncubeproject.dyson_information").withStyle(ChatFormatting.GOLD));
+        list.add(Component.translatable("gui.dysoncubeproject.progress", value(format.format(dyson.getProgress() * 100)), Component.literal("%").withStyle(ChatFormatting.DARK_AQUA)).withStyle(ChatFormatting.GOLD));
+        list.add(Component.translatable("gui.dysoncubeproject.power_gen", value(generation), energyUnit).withStyle(ChatFormatting.GOLD));
+        list.add(Component.translatable("gui.dysoncubeproject.power_con", value(consumption), energyUnit).withStyle(ChatFormatting.GOLD));
+        list.add(Component.translatable("gui.dysoncubeproject.beams", value(format.format(dyson.getBeams()))).withStyle(ChatFormatting.GOLD));
+        list.add(Component.translatable("gui.dysoncubeproject.sails", value(format.format(dyson.getSolarPanels())), value(maxSails)).withStyle(ChatFormatting.GOLD));
         if (dyson.getSolarPanels() >= dyson.getMaxSolarPanels() && dyson.getSolarPanels() < Config.MAX_SOLAR_PANELS) {
             list.add(Component.translatable("gui.dysoncubeproject.needs_more_beams").withStyle(ChatFormatting.RED));
         }

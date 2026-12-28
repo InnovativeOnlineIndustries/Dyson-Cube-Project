@@ -3,9 +3,7 @@ package com.buuz135.dysoncubeproject.block.tile;
 import com.buuz135.dysoncubeproject.Config;
 import com.buuz135.dysoncubeproject.DCPAttachments;
 import com.buuz135.dysoncubeproject.DCPContent;
-import com.buuz135.dysoncubeproject.client.gui.DysonProgressGuiAddon;
-import com.buuz135.dysoncubeproject.client.gui.SubscribeDysonGuiAddon;
-import com.buuz135.dysoncubeproject.client.gui.UnsubscribeDysonGuiAddon;
+import com.buuz135.dysoncubeproject.client.ClientSetup;
 import com.buuz135.dysoncubeproject.world.DysonSphereProgressSavedData;
 import com.buuz135.dysoncubeproject.world.DysonSphereStructure;
 import com.hrznstudio.titanium.annotation.Save;
@@ -26,9 +24,6 @@ import com.hrznstudio.titanium.network.IButtonHandler;
 import com.hrznstudio.titanium.network.locator.LocatorFactory;
 import com.hrznstudio.titanium.network.locator.instance.TileEntityLocatorInstance;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -101,7 +96,7 @@ public class EMRailEjectorBlockEntity extends DCPBasicTile<EMRailEjectorBlockEnt
         this.lastExecution = 0;
         this.dysonSphereId = "";
         this.cooldown = 0;
-        this.rampupAmount = 0;
+        this.rampupAmount = 1;
     }
 
     @Override
@@ -130,6 +125,7 @@ public class EMRailEjectorBlockEntity extends DCPBasicTile<EMRailEjectorBlockEnt
         var beams = this.input.getStackInSlot(0).getOrDefault(DCPAttachments.BEAM, 0);
         if (solarPanels > 0 && (dyson.getSolarPanels() + solarPanels) > dyson.getMaxSolarPanels()) return false;
         if (beams > 0 && dyson.getBeams() >= dyson.getMaxBeams()) return false;
+        this.rampupAmount = Math.max(1, this.rampupAmount);
         if (this.rampupAmount > 1 && this.getPower().getEnergyStored() < (Math.pow(this.rampupAmount, 2) * Config.RAIL_EJECTOR_CONSUME)) {
             this.rampupAmount = 1;
             return false;
@@ -233,8 +229,8 @@ public class EMRailEjectorBlockEntity extends DCPBasicTile<EMRailEjectorBlockEnt
 
     @Override
     public void clientTick(Level level, BlockPos pos, BlockState state, EMRailEjectorBlockEntity blockEntity) {
-        if (level instanceof ClientLevel clientLevel && progressBarComponent.getProgress() == 7) {
-            Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(DCPContent.Sounds.RAILGUN.get(), SoundSource.BLOCKS, 1, 1, level.getRandom(), pos.getX(), pos.getY(), pos.getZ()));
+        if (level.isClientSide() && progressBarComponent.getProgress() == 7) {
+            level.playLocalSound(pos.getX(), pos.getY(), pos.getZ(), DCPContent.Sounds.RAILGUN.get(), SoundSource.BLOCKS, 1, 1, false);
         }
     }
 
@@ -262,9 +258,7 @@ public class EMRailEjectorBlockEntity extends DCPBasicTile<EMRailEjectorBlockEnt
     public @NotNull List<IFactory<?>> getScreenAddons() {
         List<IFactory<?>> list = new ArrayList<>();
         list.addAll(this.input.getScreenAddons());
-        list.add(() -> new DysonProgressGuiAddon(this::getDysonSphereId, 62, 24));
-        list.add(() -> new SubscribeDysonGuiAddon(this::getDysonSphereId, 9, 24 + 60));
-        list.add(() -> new UnsubscribeDysonGuiAddon(9 + 18, 24 + 60));
+        ClientSetup.addDysonScreenAddons(list, this::getDysonSphereId, 62);
         list.addAll(this.power.getScreenAddons());
         list.addAll(this.progressBarComponent.getScreenAddons());
 

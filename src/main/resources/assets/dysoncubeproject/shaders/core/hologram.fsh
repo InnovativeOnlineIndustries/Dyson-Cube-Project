@@ -1,6 +1,6 @@
 #version 330
 
-#moj_import < minecraft: globals.glsl >
+#moj_import <minecraft:globals.glsl>
 
 in vec4 vColor;
 in vec3 vWorldPos; // actually view-space position passed from CPU; we will offset by camera to get true world-space

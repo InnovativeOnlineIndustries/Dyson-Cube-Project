@@ -4,20 +4,44 @@ import com.buuz135.dysoncubeproject.DCPAttachments;
 import com.buuz135.dysoncubeproject.DCPContent;
 import com.buuz135.dysoncubeproject.block.tile.EMRailEjectorBlockEntity;
 import com.buuz135.dysoncubeproject.block.tile.RayReceiverBlockEntity;
+import com.buuz135.dysoncubeproject.client.gui.DysonProgressGuiAddon;
 import com.buuz135.dysoncubeproject.client.gui.SubscribeDysonGuiAddon;
 import com.buuz135.dysoncubeproject.client.gui.UnsubscribeDysonGuiAddon;
 import com.buuz135.dysoncubeproject.client.render.HologramRender;
 import com.buuz135.dysoncubeproject.client.render.SkyRender;
 import com.buuz135.dysoncubeproject.client.tile.EMRailEjectorRender;
 import com.buuz135.dysoncubeproject.client.tile.RayReceiverRender;
+import com.hrznstudio.titanium.api.IFactory;
 import com.hrznstudio.titanium.client.screen.container.BasicAddonScreen;
 import com.hrznstudio.titanium.event.handler.EventManager;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.neoforge.client.event.*;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
+import java.util.List;
+import java.util.function.Supplier;
+
 public class ClientSetup {
+
+    public static void addDysonScreenAddons(List<IFactory<?>> list, Supplier<String> sphereId, int progressX) {
+        list.add(() -> new DysonProgressGuiAddon(sphereId, progressX, 24));
+        list.add(() -> new SubscribeDysonGuiAddon(sphereId, 9, 24 + 60));
+        list.add(() -> new UnsubscribeDysonGuiAddon(9 + 18, 24 + 60));
+    }
+
+    public static void forwardDestroyProgress(BlockPos pos, BlockPos controllerPos) {
+        var renderer = Minecraft.getInstance().levelRenderer;
+        var destroyingBlocks = renderer.destroyingBlocks;
+        for (Integer i : destroyingBlocks.keySet()) {
+            var progress = destroyingBlocks.get(i);
+            if (progress.getPos().equals(pos)) {
+                renderer.destroyBlockProgress(i, controllerPos, progress.getProgress());
+            }
+        }
+    }
 
     public static void init() {
         EventManager.forge(ExtractLevelRenderStateEvent.class).process(HologramRender::extract).subscribe();

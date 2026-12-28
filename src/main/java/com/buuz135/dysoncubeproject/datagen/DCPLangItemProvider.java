@@ -30,9 +30,9 @@ public class DCPLangItemProvider extends LanguageProvider {
 
         // GUI localization for DysonProgressGuiAddon
         this.add("gui.dysoncubeproject.dyson_information", "Dyson Information");
-        this.add("gui.dysoncubeproject.progress", "Progress: %s%%");
-        this.add("gui.dysoncubeproject.power_gen", "Power Gen: %s FE");
-        this.add("gui.dysoncubeproject.power_con", "Power Con: %s FE");
+        this.add("gui.dysoncubeproject.progress", "Progress: %s%s");
+        this.add("gui.dysoncubeproject.power_gen", "Power Gen: %s %s");
+        this.add("gui.dysoncubeproject.power_con", "Power Con: %s %s");
         this.add("gui.dysoncubeproject.beams", "Beams: %s");
         this.add("gui.dysoncubeproject.sails", "Sails: %s/%s");
         this.add("gui.dysoncubeproject.needs_more_beams", "Needs more beams");

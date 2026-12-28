@@ -1,0 +1,2 @@
+[src/main/resources/assets/dysoncubeproject/shaders/**.{vsh,fsh,glsl}]
+ij_formatter_enabled = false

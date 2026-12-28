@@ -2,9 +2,7 @@ package com.buuz135.dysoncubeproject.block.tile;
 
 import com.buuz135.dysoncubeproject.Config;
 import com.buuz135.dysoncubeproject.DCPContent;
-import com.buuz135.dysoncubeproject.client.gui.DysonProgressGuiAddon;
-import com.buuz135.dysoncubeproject.client.gui.SubscribeDysonGuiAddon;
-import com.buuz135.dysoncubeproject.client.gui.UnsubscribeDysonGuiAddon;
+import com.buuz135.dysoncubeproject.client.ClientSetup;
 import com.buuz135.dysoncubeproject.world.DysonSphereProgressSavedData;
 import com.buuz135.dysoncubeproject.world.DysonSphereStructure;
 import com.hrznstudio.titanium.annotation.Save;
@@ -23,9 +21,6 @@ import com.hrznstudio.titanium.network.IButtonHandler;
 import com.hrznstudio.titanium.network.locator.LocatorFactory;
 import com.hrznstudio.titanium.network.locator.instance.TileEntityLocatorInstance;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -104,8 +99,8 @@ public class RayReceiverBlockEntity extends DCPBasicTile<RayReceiverBlockEntity>
 
     @Override
     public void clientTick(Level level, BlockPos pos, BlockState state, RayReceiverBlockEntity blockEntity) {
-        if (level instanceof ClientLevel clientLevel && (level.getGameTime() + pos.asLong()) % (17 * 20) == 0 && level.getDefaultClockTime() % 24000 < 12000 && !level.isRaining()) {
-            Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(DCPContent.Sounds.RAY.get(), SoundSource.BLOCKS, 0.5f, 1f, level.getRandom(), pos.getX(), pos.getY(), pos.getZ()));
+        if (level.isClientSide() && (level.getGameTime() + pos.asLong()) % (17 * 20) == 0 && level.getDefaultClockTime() % 24000 < 12000 && !level.isRaining()) {
+            level.playLocalSound(pos.getX(), pos.getY(), pos.getZ(), DCPContent.Sounds.RAY.get(), SoundSource.BLOCKS, 0.5f, 1f, false);
         }
     }
 
@@ -125,9 +120,7 @@ public class RayReceiverBlockEntity extends DCPBasicTile<RayReceiverBlockEntity>
     public @NotNull List<IFactory<?>> getScreenAddons() {
         List<IFactory<?>> list = new ArrayList<>();
         list.addAll(this.energyStorageComponent.getScreenAddons());
-        list.add(() -> new DysonProgressGuiAddon(this::getDysonSphereId, 56, 24));
-        list.add(() -> new SubscribeDysonGuiAddon(this::getDysonSphereId, 9, 24 + 60));
-        list.add(() -> new UnsubscribeDysonGuiAddon(9 + 18, 24 + 60));
+        ClientSetup.addDysonScreenAddons(list, this::getDysonSphereId, 56);
         return list;
     }
 

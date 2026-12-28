@@ -1,11 +1,11 @@
 package com.buuz135.dysoncubeproject.block.tile;
 
 import com.buuz135.dysoncubeproject.block.DefaultMultiblockControllerBlock;
+import com.buuz135.dysoncubeproject.client.ClientSetup;
 import com.hrznstudio.titanium.annotation.Save;
 import com.hrznstudio.titanium.block.BasicTileBlock;
 import com.hrznstudio.titanium.block.tile.BasicTile;
 import com.hrznstudio.titanium.block.tile.ITickableBlockEntity;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -52,13 +52,7 @@ public class MultiblockStructureBlockEntity extends DCPBasicTile<MultiblockStruc
     @Override
     public void clientTick(Level level, BlockPos pos, BlockState state, MultiblockStructureBlockEntity blockEntity) {
         if (controllerPos != null) {
-            var destroyingBlocks = Minecraft.getInstance().levelRenderer.destroyingBlocks;
-            for (Integer i : destroyingBlocks.keySet()) {
-                var progress = destroyingBlocks.get(i);
-                if (progress.getPos().equals(pos)) {
-                    Minecraft.getInstance().levelRenderer.destroyBlockProgress(i, controllerPos, progress.getProgress());
-                }
-            }
+            ClientSetup.forwardDestroyProgress(pos, controllerPos);
         }
     }
 

@@ -1,3 +1,7 @@
+# Version 1.0.5
+
+* Ported to 26.1.2
+
 # Version 1.0.4
 
 * Added advancements

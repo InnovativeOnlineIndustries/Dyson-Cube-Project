@@ -1,6 +1,6 @@
 #version 330
 
-#moj_import < minecraft: globals.glsl >
+#moj_import <minecraft:globals.glsl>
 
 in vec2 vUV;
 in vec4 vColor;
