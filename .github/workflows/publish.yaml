@@ -37,7 +37,7 @@ jobs:
           loaders: neoforge
           game-versions: 26.1.2
           java: 25
-          name: "Replication ${{ github.ref_name }}"
+          name: ""
           changelog: "https://github.com/InnovativeOnlineIndustries/Dyson-Cube-Project/blob/26.1/CHANGELOG.md"
           dependencies: |
             titanium | depends
