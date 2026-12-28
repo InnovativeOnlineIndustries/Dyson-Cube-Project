@@ -1,37 +1,42 @@
 package com.buuz135.dysoncubeproject.datagen;
 
-
 import com.buuz135.dysoncubeproject.DCPContent;
-import net.minecraft.core.Direction;
+import com.buuz135.dysoncubeproject.DysonCubeProject;
+import net.minecraft.client.data.models.BlockModelGenerators;
+import net.minecraft.client.data.models.ItemModelGenerators;
+import net.minecraft.client.data.models.ModelProvider;
+import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.data.DataGenerator;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.data.PackOutput;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.client.model.generators.BlockStateProvider;
-import net.neoforged.neoforge.client.model.generators.ModelFile;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
 
-import java.util.List;
+import java.util.stream.Stream;
 
-public class DCPBlockstateProvider extends BlockStateProvider {
+public class DCPBlockstateProvider extends ModelProvider {
+    public DCPBlockstateProvider(PackOutput output) {
+        super(output, DysonCubeProject.MODID);
+    }
 
-
-    public DCPBlockstateProvider(DataGenerator gen, String modid, ExistingFileHelper exFileHelper) {
-        super(gen.getPackOutput(), modid, exFileHelper);
+    private Stream<Block> blocks() {
+        return Stream.of(DCPContent.Blocks.MULTIBLOCK_STRUCTURE.getBlock(),
+                DCPContent.Blocks.EM_RAILEJECTOR_CONTROLLER.getBlock(), DCPContent.Blocks.RAY_RECEIVER_CONTROLLER.getBlock());
     }
 
     @Override
-    protected void registerStatesAndModels() {
-        simpleBlock(DCPContent.Blocks.MULTIBLOCK_STRUCTURE.block().get(), getUncheckedModel(DCPContent.Blocks.MULTIBLOCK_STRUCTURE.block().get()));
-        simpleBlock(DCPContent.Blocks.EM_RAILEJECTOR_CONTROLLER.block().get(), getUncheckedModel(DCPContent.Blocks.EM_RAILEJECTOR_CONTROLLER.block().get()));
-        simpleBlock(DCPContent.Blocks.RAY_RECEIVER_CONTROLLER.block().get(), getUncheckedModel(DCPContent.Blocks.RAY_RECEIVER_CONTROLLER.block().get()));
+    protected Stream<? extends Holder<Block>> getKnownBlocks() {
+        return blocks().map(Block::builtInRegistryHolder);
     }
 
-    public static ModelFile.UncheckedModelFile getUncheckedModel(Block block) {
-        return new ModelFile.UncheckedModelFile(getModel(block));
+    @Override
+    protected Stream<? extends Holder<Item>> getKnownItems() {
+        return Stream.empty();
     }
 
-    public static ResourceLocation getModel(Block block) {
-        return ResourceLocation.fromNamespaceAndPath(BuiltInRegistries.BLOCK.getKey(block).getNamespace(), "block/" + BuiltInRegistries.BLOCK.getKey(block).getPath());
+    @Override
+    protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
+        blocks().forEach(block -> blockModels.blockStateOutput.accept(MultiVariantGenerator.dispatch(block,
+                BlockModelGenerators.plainVariant(BuiltInRegistries.BLOCK.getKey(block).withPrefix("block/")))));
     }
 }

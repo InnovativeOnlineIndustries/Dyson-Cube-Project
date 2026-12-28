@@ -1,22 +1,16 @@
 {
   "neoforge:conditions": [
     {
-      "type": "neoforge:item_exists",
-      "item": "dysoncubeproject:beam"
+      "type": "neoforge:registered",
+      "value": "dysoncubeproject:beam"
     }
   ],
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "B": {
-      "item": "minecraft:iron_bars"
-    },
-    "I": {
-      "tag": "c:storage_blocks/iron"
-    },
-    "N": {
-      "tag": "c:nuggets/iron"
-    }
+    "B": "minecraft:iron_bars",
+    "I": "#c:storage_blocks/iron",
+    "N": "#c:nuggets/iron"
   },
   "pattern": [
     "NIN",

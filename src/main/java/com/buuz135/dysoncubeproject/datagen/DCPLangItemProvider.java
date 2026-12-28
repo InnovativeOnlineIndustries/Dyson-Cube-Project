@@ -6,11 +6,8 @@ import com.buuz135.dysoncubeproject.DysonCubeProject;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.DataGenerator;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.common.data.LanguageProvider;
 import org.apache.commons.lang3.text.WordUtils;
-
-import java.util.List;
 
 public class DCPLangItemProvider extends LanguageProvider {
 
@@ -21,6 +18,8 @@ public class DCPLangItemProvider extends LanguageProvider {
     @Override
     protected void addTranslations() {
         this.add("itemGroup.dyson_cube_project", "Dyson Cube Project");
+        this.add("dysoncubeproject.subtitle.railgun", "Rail ejector fires");
+        this.add("dysoncubeproject.subtitle.ray", "Ray receiver hums");
         this.add(DCPContent.Blocks.EM_RAILEJECTOR_CONTROLLER.asItem(), "EM Rail Ejector Controller");
         this.add(DCPContent.Blocks.RAY_RECEIVER_CONTROLLER.asItem(), "Ray Receiver Controller");
         formatItem(DCPContent.Blocks.MULTIBLOCK_STRUCTURE.asItem());
@@ -39,6 +38,9 @@ public class DCPLangItemProvider extends LanguageProvider {
         this.add("gui.dysoncubeproject.needs_more_beams", "Needs more beams");
         this.add("gui.dysoncubeproject.subscribe", "Subscribe to this sphere");
         this.add("gui.dysoncubeproject.unsubscribe", "Unsubscribe to all spheres (You will return to your personal sphere)");
+        this.add("gui.dysoncubeproject.subscribed", "Subscribed to this Dyson sphere");
+        this.add("gui.dysoncubeproject.unsubscribed", "Using your personal Dyson sphere");
+        this.add("gui.dysoncubeproject.sphere_unavailable", "This machine is not linked to a Dyson sphere");
         this.add("tooltip.dysoncubeproject.contains_solar_sails", "Contains %s solar sail(s)");
         this.add("tooltip.dysoncubeproject.contains_beams", "Contains %s beam(s)");
         this.add("tooltip.dysoncubeproject.power_optional", "*Power Optional, with power it allows to ramp up how many beams/sails are ejected*");

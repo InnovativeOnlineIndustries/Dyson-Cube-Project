@@ -3,11 +3,10 @@ package com.buuz135.dysoncubeproject.block;
 import com.buuz135.dysoncubeproject.DCPContent;
 import com.buuz135.dysoncubeproject.block.tile.EMRailEjectorBlockEntity;
 import com.buuz135.dysoncubeproject.multiblock.MultiblockStructure;
-import com.buuz135.dysoncubeproject.world.DysonSphereStructure;
 import com.buuz135.dysoncubeproject.world.DysonSphereProgressSavedData;
+import com.buuz135.dysoncubeproject.world.DysonSphereStructure;
 import com.hrznstudio.titanium.block.BasicTileBlock;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.NonNullList;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -36,6 +35,7 @@ public class EMRailEjectorControllerBlock extends DefaultMultiblockControllerBlo
             Block.box(2, 12, 2, 14, 32, 14)
     ).reduce((v1, v2) -> Shapes.join(v1, v2, BooleanOp.OR)).get();
     private static final VoxelShape CONTROLLER_LOCAL_SHAPE = Shapes.join(SHAPE, Block.box(0, 0, 0, 16, 16, 16), BooleanOp.AND);
+    public static MultiblockStructure MULTIBLOCK_STRUCTURE = new MultiblockStructure(3, 3, 3, SHAPE);
 
     public EMRailEjectorControllerBlock() {
         super("em_railejector_controller", Properties.ofFullCopy(Blocks.IRON_BLOCK), EMRailEjectorBlockEntity.class);
@@ -86,23 +86,20 @@ public class EMRailEjectorControllerBlock extends DefaultMultiblockControllerBlo
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        super.onRemove(state, level, pos, newState, isMoving);
-        if (level instanceof ServerLevel) {
-            var lowerCorner = pos.offset(-1, 0, -1);
-            for (int x = 0; x < 3; x++) {
-                for (int z = 0; z < 3; z++) {
-                    var updatedAt = lowerCorner.offset(x, 0, z);
-                    if (!pos.equals(updatedAt)) {
-                        level.setBlockAndUpdate(updatedAt, Blocks.AIR.defaultBlockState());
-                    }
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean isMoving) {
+        super.affectNeighborsAfterRemoval(state, level, pos, isMoving);
+        var lowerCorner = pos.offset(-1, 0, -1);
+        for (int x = 0; x < 3; x++) {
+            for (int z = 0; z < 3; z++) {
+                var updatedAt = lowerCorner.offset(x, 0, z);
+                if (!pos.equals(updatedAt)) {
+                    MultiblockStructureBlock.removeStructure(level, pos, updatedAt);
                 }
             }
-            level.setBlockAndUpdate(pos.above(), Blocks.AIR.defaultBlockState());
-            level.setBlockAndUpdate(pos.above(2), Blocks.AIR.defaultBlockState());
         }
+        MultiblockStructureBlock.removeStructure(level, pos, pos.above());
+        MultiblockStructureBlock.removeStructure(level, pos, pos.above(2));
     }
-    public static MultiblockStructure MULTIBLOCK_STRUCTURE = new MultiblockStructure(3, 3, 3, SHAPE);
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
@@ -114,15 +111,4 @@ public class EMRailEjectorControllerBlock extends DefaultMultiblockControllerBlo
         return CONTROLLER_LOCAL_SHAPE;
     }
 
-    @Override
-    public NonNullList<ItemStack> getDynamicDrops(BlockState state, Level worldIn, BlockPos pos, BlockState newState, boolean isMoving) {
-        NonNullList<ItemStack> stacks = NonNullList.create();
-        BlockEntity tileentity = worldIn.getBlockEntity(pos);
-        if (tileentity instanceof EMRailEjectorBlockEntity emRailEjectorBlock && emRailEjectorBlock.getInput() != null) {
-            for (int i = 0; i < emRailEjectorBlock.getInput().getSlots(); ++i) {
-                stacks.add(emRailEjectorBlock.getInput().getStackInSlot(i));
-            }
-        }
-        return stacks;
-    }
 }

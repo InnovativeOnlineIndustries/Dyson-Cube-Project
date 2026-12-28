@@ -6,14 +6,12 @@ import com.buuz135.dysoncubeproject.DCPContent;
 import com.buuz135.dysoncubeproject.client.gui.DysonProgressGuiAddon;
 import com.buuz135.dysoncubeproject.client.gui.SubscribeDysonGuiAddon;
 import com.buuz135.dysoncubeproject.client.gui.UnsubscribeDysonGuiAddon;
-import com.buuz135.dysoncubeproject.world.DysonSphereStructure;
 import com.buuz135.dysoncubeproject.world.DysonSphereProgressSavedData;
+import com.buuz135.dysoncubeproject.world.DysonSphereStructure;
 import com.hrznstudio.titanium.annotation.Save;
 import com.hrznstudio.titanium.api.IFactory;
-import com.hrznstudio.titanium.api.client.IScreenAddon;
 import com.hrznstudio.titanium.api.client.IScreenAddonProvider;
 import com.hrznstudio.titanium.block.BasicTileBlock;
-import com.hrznstudio.titanium.block.tile.BasicTile;
 import com.hrznstudio.titanium.block.tile.ITickableBlockEntity;
 import com.hrznstudio.titanium.client.screen.asset.IAssetProvider;
 import com.hrznstudio.titanium.client.screen.asset.IHasAssetProvider;
@@ -36,21 +34,24 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nonnull;
@@ -58,7 +59,7 @@ import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-public class EMRailEjectorBlockEntity extends BasicTile<EMRailEjectorBlockEntity> implements IScreenAddonProvider, ITickableBlockEntity<EMRailEjectorBlockEntity>, MenuProvider, IButtonHandler, IContainerAddonProvider, IHasAssetProvider, IComponentHarness {
+public class EMRailEjectorBlockEntity extends DCPBasicTile<EMRailEjectorBlockEntity> implements IScreenAddonProvider, ITickableBlockEntity<EMRailEjectorBlockEntity>, MenuProvider, IButtonHandler, IContainerAddonProvider, IHasAssetProvider, IComponentHarness {
 
     @Save
     private float currentYaw, currentPitch, targetYaw, targetPitch;
@@ -67,9 +68,9 @@ public class EMRailEjectorBlockEntity extends BasicTile<EMRailEjectorBlockEntity
     @Save
     private ProgressBarComponent<EMRailEjectorBlockEntity> progressBarComponent;
     @Save
-    private InventoryComponent<EMRailEjectorBlockEntity> input;
+    private final InventoryComponent<EMRailEjectorBlockEntity> input;
     @Save
-    private EnergyStorageComponent<EMRailEjectorBlockEntity> power;
+    private final EnergyStorageComponent<EMRailEjectorBlockEntity> power;
     @Save
     private String dysonSphereId;
     @Save
@@ -81,7 +82,7 @@ public class EMRailEjectorBlockEntity extends BasicTile<EMRailEjectorBlockEntity
         super(base, blockEntityType, pos, state);
         this.progressBarComponent = new ProgressBarComponent<EMRailEjectorBlockEntity>(45, 21, 120)
                 .setCanIncrease(iComponentHarness -> this.canIncrease()).setOnTickWork(() -> {
-            syncObject(this.progressBarComponent);
+                    syncObject(this.progressBarComponent);
                 })
                 .setOnFinishWork(this::onFinishWork)
                 .setIncreaseType(true)
@@ -103,12 +104,23 @@ public class EMRailEjectorBlockEntity extends BasicTile<EMRailEjectorBlockEntity
         this.rampupAmount = 0;
     }
 
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        if (level instanceof ServerLevel serverLevel) {
+            for (int i = 0; i < input.getSlots(); i++) {
+                Containers.dropItemStack(serverLevel, pos.getX(), pos.getY(), pos.getZ(), input.getStackInSlot(i));
+                input.setStackInSlot(i, ItemStack.EMPTY);
+            }
+        }
+    }
+
     private boolean canIncrease() {
         if (this.cooldown > 0) return false;
         if (this.input.getStackInSlot(0).isEmpty()) return false;
-        if (this.getLevel().isRaining() || this.getLevel().isNight() || !this.getLevel().canSeeSky(this.getBlockPos().above()))
+        if (this.getLevel().isRaining() || this.getLevel().isDarkOutside() || !this.getLevel().canSeeSky(this.getBlockPos().above()))
             return false;
-        var time = level.getTimeOfDay(1f) * 360f;
+        var time = Mth.positiveModulo(level.environmentAttributes().getValue(EnvironmentAttributes.SUN_ANGLE, getBlockPos()), 360f);
         if (time <= 10 || time >= 360 - 10) {
             return false;
         }
@@ -138,7 +150,7 @@ public class EMRailEjectorBlockEntity extends BasicTile<EMRailEjectorBlockEntity
             if (!this.input.getStackInSlot(0).isEmpty()) {
                 var solarPanels = this.input.getStackInSlot(0).getOrDefault(DCPAttachments.SOLAR_SAIL, 0);
                 var beams = this.input.getStackInSlot(0).getOrDefault(DCPAttachments.BEAM, 0);
-                this.input.getStackInSlot(0).shrink(1);
+                this.input.setStackInSlot(0, this.input.getStackInSlot(0).copyWithCount(this.input.getStackInSlot(0).getCount() - 1));
                 dyson.increaseBeams(beams);
                 dyson.increaseSolarPanels(solarPanels);
             } else {
@@ -177,7 +189,7 @@ public class EMRailEjectorBlockEntity extends BasicTile<EMRailEjectorBlockEntity
 
         if (this.cooldown > 0) this.cooldown--;
 
-        this.targetPitch = level.getTimeOfDay(1f) * 360f;
+        this.targetPitch = Mth.positiveModulo(level.environmentAttributes().getValue(EnvironmentAttributes.SUN_ANGLE, pos), 360f);
         //this.targetPitch = 300;
         if (this.targetPitch <= 10) {
             this.targetPitch = 10;
@@ -219,7 +231,6 @@ public class EMRailEjectorBlockEntity extends BasicTile<EMRailEjectorBlockEntity
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
     public void clientTick(Level level, BlockPos pos, BlockState state, EMRailEjectorBlockEntity blockEntity) {
         if (level instanceof ClientLevel clientLevel && progressBarComponent.getProgress() == 7) {
@@ -228,9 +239,9 @@ public class EMRailEjectorBlockEntity extends BasicTile<EMRailEjectorBlockEntity
     }
 
     @Override
-    public ItemInteractionResult onActivated(Player player, InteractionHand hand, Direction facing, double hitX, double hitY, double hitZ) {
+    public InteractionResult onActivated(Player player, InteractionHand hand, Direction facing, double hitX, double hitY, double hitZ) {
         openGui(player);
-        return ItemInteractionResult.SUCCESS;
+        return InteractionResult.SUCCESS;
     }
 
     public void openGui(Player player) {
@@ -247,13 +258,12 @@ public class EMRailEjectorBlockEntity extends BasicTile<EMRailEjectorBlockEntity
         return currentYaw;
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
-    public @NotNull List<IFactory<? extends IScreenAddon>> getScreenAddons() {
-        List<IFactory<? extends IScreenAddon>> list = new ArrayList<>();
+    public @NotNull List<IFactory<?>> getScreenAddons() {
+        List<IFactory<?>> list = new ArrayList<>();
         list.addAll(this.input.getScreenAddons());
-        list.add(() -> new DysonProgressGuiAddon(this.dysonSphereId, 62, 24));
-        list.add(() -> new SubscribeDysonGuiAddon(this.dysonSphereId, 9, 24 + 60));
+        list.add(() -> new DysonProgressGuiAddon(this::getDysonSphereId, 62, 24));
+        list.add(() -> new SubscribeDysonGuiAddon(this::getDysonSphereId, 9, 24 + 60));
         list.add(() -> new UnsubscribeDysonGuiAddon(9 + 18, 24 + 60));
         list.addAll(this.power.getScreenAddons());
         list.addAll(this.progressBarComponent.getScreenAddons());
@@ -323,6 +333,7 @@ public class EMRailEjectorBlockEntity extends BasicTile<EMRailEjectorBlockEntity
 
     public void setDysonSphereId(String dysonSphereId) {
         this.dysonSphereId = dysonSphereId;
+        if (getLevel() != null && !getLevel().isClientSide()) markForUpdate();
     }
 
     public InventoryComponent<EMRailEjectorBlockEntity> getInput() {

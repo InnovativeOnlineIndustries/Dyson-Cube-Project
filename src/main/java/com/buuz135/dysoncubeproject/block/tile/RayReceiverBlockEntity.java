@@ -5,14 +5,12 @@ import com.buuz135.dysoncubeproject.DCPContent;
 import com.buuz135.dysoncubeproject.client.gui.DysonProgressGuiAddon;
 import com.buuz135.dysoncubeproject.client.gui.SubscribeDysonGuiAddon;
 import com.buuz135.dysoncubeproject.client.gui.UnsubscribeDysonGuiAddon;
-import com.buuz135.dysoncubeproject.world.DysonSphereStructure;
 import com.buuz135.dysoncubeproject.world.DysonSphereProgressSavedData;
+import com.buuz135.dysoncubeproject.world.DysonSphereStructure;
 import com.hrznstudio.titanium.annotation.Save;
 import com.hrznstudio.titanium.api.IFactory;
-import com.hrznstudio.titanium.api.client.IScreenAddon;
 import com.hrznstudio.titanium.api.client.IScreenAddonProvider;
 import com.hrznstudio.titanium.block.BasicTileBlock;
-import com.hrznstudio.titanium.block.tile.BasicTile;
 import com.hrznstudio.titanium.block.tile.ITickableBlockEntity;
 import com.hrznstudio.titanium.client.screen.asset.IAssetProvider;
 import com.hrznstudio.titanium.client.screen.asset.IHasAssetProvider;
@@ -35,9 +33,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -45,9 +45,8 @@ import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.transfer.energy.EnergyHandlerUtil;
 import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nonnull;
@@ -55,13 +54,13 @@ import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-public class RayReceiverBlockEntity extends BasicTile<RayReceiverBlockEntity> implements IScreenAddonProvider, ITickableBlockEntity<RayReceiverBlockEntity>, MenuProvider, IButtonHandler, IContainerAddonProvider, IHasAssetProvider, IComponentHarness {
+public class RayReceiverBlockEntity extends DCPBasicTile<RayReceiverBlockEntity> implements IScreenAddonProvider, ITickableBlockEntity<RayReceiverBlockEntity>, MenuProvider, IButtonHandler, IContainerAddonProvider, IHasAssetProvider, IComponentHarness {
 
 
     @Save
     private String dysonSphereId;
     @Save
-    private EnergyStorageComponent<RayReceiverBlockEntity> energyStorageComponent;
+    private final EnergyStorageComponent<RayReceiverBlockEntity> energyStorageComponent;
     @Save
     private float currentPitch;
 
@@ -74,20 +73,19 @@ public class RayReceiverBlockEntity extends BasicTile<RayReceiverBlockEntity> im
 
     @Override
     public void serverTick(Level level, BlockPos pos, BlockState state, RayReceiverBlockEntity blockEntity) {
-        if (level.isDay() && !level.isRaining() && level.canSeeSky(pos.above())) {
+        if (level.isBrightOutside() && !level.isRaining() && level.canSeeSky(pos.above())) {
             var dyson = DysonSphereProgressSavedData.get(level);
             var extractingAmount = Math.min(Config.RAY_RECEIVER_EXTRACT_POWER, this.energyStorageComponent.getMaxEnergyStored() - this.energyStorageComponent.getEnergyStored());
             var extracted = dyson.getSpheres().computeIfAbsent(this.dysonSphereId, s -> new DysonSphereStructure()).extractPower(extractingAmount);
             this.energyStorageComponent.setEnergyStored(this.energyStorageComponent.getEnergyStored() + extracted);
         }
-        var capability = level.getCapability(Capabilities.EnergyStorage.BLOCK, pos.below(), Direction.UP);
-        if (capability != null && capability.canReceive()) {
-            var received = capability.receiveEnergy(Math.min(Config.RAY_RECEIVER_EXTRACT_POWER, this.energyStorageComponent.getEnergyStored()), true);
-            this.energyStorageComponent.setEnergyStored(this.energyStorageComponent.getEnergyStored() - received);
-            capability.receiveEnergy(received, false);
+        var capability = level.getCapability(Capabilities.Energy.BLOCK, pos.below(), Direction.UP);
+        if (capability != null) {
+            EnergyHandlerUtil.move(this.energyStorageComponent, capability,
+                    Config.RAY_RECEIVER_EXTRACT_POWER, null);
         }
 
-        float targetPitch = level.getTimeOfDay(1f) * 360f;
+        float targetPitch = Mth.positiveModulo(level.environmentAttributes().getValue(EnvironmentAttributes.SUN_ANGLE, pos), 360f);
 
 
         if (targetPitch >= 90 && targetPitch <= 270) {
@@ -104,18 +102,17 @@ public class RayReceiverBlockEntity extends BasicTile<RayReceiverBlockEntity> im
         syncObject(currentPitch);
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
     public void clientTick(Level level, BlockPos pos, BlockState state, RayReceiverBlockEntity blockEntity) {
-        if (level instanceof ClientLevel clientLevel && (level.getGameTime() + pos.asLong()) % (17 * 20) == 0 && level.dayTime() % 24000 < 12000 && !level.isRaining()) {
+        if (level instanceof ClientLevel clientLevel && (level.getGameTime() + pos.asLong()) % (17 * 20) == 0 && level.getDefaultClockTime() % 24000 < 12000 && !level.isRaining()) {
             Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(DCPContent.Sounds.RAY.get(), SoundSource.BLOCKS, 0.5f, 1f, level.getRandom(), pos.getX(), pos.getY(), pos.getZ()));
         }
     }
 
     @Override
-    public ItemInteractionResult onActivated(Player player, InteractionHand hand, Direction facing, double hitX, double hitY, double hitZ) {
+    public InteractionResult onActivated(Player player, InteractionHand hand, Direction facing, double hitX, double hitY, double hitZ) {
         openGui(player);
-        return ItemInteractionResult.SUCCESS;
+        return InteractionResult.SUCCESS;
     }
 
     public void openGui(Player player) {
@@ -124,13 +121,12 @@ public class RayReceiverBlockEntity extends BasicTile<RayReceiverBlockEntity> im
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
-    public @NotNull List<IFactory<? extends IScreenAddon>> getScreenAddons() {
-        List<IFactory<? extends IScreenAddon>> list = new ArrayList<>();
+    public @NotNull List<IFactory<?>> getScreenAddons() {
+        List<IFactory<?>> list = new ArrayList<>();
         list.addAll(this.energyStorageComponent.getScreenAddons());
-        list.add(() -> new DysonProgressGuiAddon(this.dysonSphereId, 56, 24));
-        list.add(() -> new SubscribeDysonGuiAddon(this.dysonSphereId, 9, 24 + 60));
+        list.add(() -> new DysonProgressGuiAddon(this::getDysonSphereId, 56, 24));
+        list.add(() -> new SubscribeDysonGuiAddon(this::getDysonSphereId, 9, 24 + 60));
         list.add(() -> new UnsubscribeDysonGuiAddon(9 + 18, 24 + 60));
         return list;
     }
@@ -187,6 +183,7 @@ public class RayReceiverBlockEntity extends BasicTile<RayReceiverBlockEntity> im
 
     public void setDysonSphereId(String dysonSphereId) {
         this.dysonSphereId = dysonSphereId;
+        if (getLevel() != null && !getLevel().isClientSide()) markForUpdate();
     }
 
     public EnergyStorageComponent<RayReceiverBlockEntity> getEnergyStorageComponent() {

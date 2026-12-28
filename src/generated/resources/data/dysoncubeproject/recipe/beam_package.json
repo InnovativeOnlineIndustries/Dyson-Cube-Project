@@ -1,19 +1,15 @@
 {
   "neoforge:conditions": [
     {
-      "type": "neoforge:item_exists",
-      "item": "dysoncubeproject:beam_package"
+      "type": "neoforge:registered",
+      "value": "dysoncubeproject:beam_package"
     }
   ],
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "G": {
-      "item": "dysoncubeproject:beam"
-    },
-    "I": {
-      "tag": "c:storage_blocks/copper"
-    }
+    "G": "dysoncubeproject:beam",
+    "I": "#c:storage_blocks/copper"
   },
   "pattern": [
     " G ",
@@ -21,7 +17,6 @@
     " G "
   ],
   "result": {
-    "count": 1,
     "id": "dysoncubeproject:beam_package"
   }
 }

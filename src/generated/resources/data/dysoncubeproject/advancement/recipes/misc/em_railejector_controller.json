@@ -1,8 +1,8 @@
 {
   "neoforge:conditions": [
     {
-      "type": "neoforge:item_exists",
-      "item": "dysoncubeproject:em_railejector_controller"
+      "type": "neoforge:registered",
+      "value": "dysoncubeproject:em_railejector_controller"
     }
   ],
   "parent": "minecraft:recipes/root",

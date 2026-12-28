@@ -1,25 +1,17 @@
 {
   "neoforge:conditions": [
     {
-      "type": "neoforge:item_exists",
-      "item": "dysoncubeproject:ray_receiver_controller"
+      "type": "neoforge:registered",
+      "value": "dysoncubeproject:ray_receiver_controller"
     }
   ],
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "B": {
-      "item": "dysoncubeproject:beam"
-    },
-    "I": {
-      "tag": "c:storage_blocks/iron"
-    },
-    "N": {
-      "item": "minecraft:smooth_stone_slab"
-    },
-    "S": {
-      "item": "dysoncubeproject:solar_sail"
-    }
+    "B": "dysoncubeproject:beam",
+    "I": "#c:storage_blocks/iron",
+    "N": "minecraft:smooth_stone_slab",
+    "S": "dysoncubeproject:solar_sail"
   },
   "pattern": [
     "SSS",
@@ -27,7 +19,6 @@
     "III"
   ],
   "result": {
-    "count": 1,
     "id": "dysoncubeproject:ray_receiver_controller"
   }
 }

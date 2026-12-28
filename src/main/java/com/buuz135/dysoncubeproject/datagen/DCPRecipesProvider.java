@@ -2,33 +2,68 @@ package com.buuz135.dysoncubeproject.datagen;
 
 
 import com.buuz135.dysoncubeproject.DCPContent;
+import com.buuz135.dysoncubeproject.DysonCubeProject;
 import com.hrznstudio.titanium.recipe.generator.TitaniumShapedRecipeBuilder;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.data.DataGenerator;
-import net.minecraft.data.recipes.*;
-
+import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.component.DataComponentInitializers;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.data.PackOutput;
+import net.minecraft.data.recipes.RecipeOutput;
+import net.minecraft.data.recipes.RecipeProvider;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.RegistryDataLoader;
+import net.minecraft.server.packs.PackLocationInfo;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.PathPackResources;
+import net.minecraft.server.packs.repository.PackSource;
+import net.minecraft.server.packs.resources.MultiPackResourceManager;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.tags.TagLoader;
+import net.minecraft.util.Util;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.common.Tags;
 
-import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
-
-import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 public class DCPRecipesProvider extends RecipeProvider {
 
-    private final Supplier<List<Block>> blocksToProcess;
-    private CompletableFuture<HolderLookup.Provider> registries;
+    public DCPRecipesProvider(HolderLookup.Provider registries, RecipeOutput output) {
+        super(registries, output);
+    }
 
-    public DCPRecipesProvider(DataGenerator generatorIn, Supplier<List<Block>> blocksToProcess, CompletableFuture<HolderLookup.Provider> registries) {
-        super(generatorIn.getPackOutput(), registries);
-        this.blocksToProcess = blocksToProcess;
-        this.registries = registries;
+    public static Runner runner(PackOutput packOutput, CompletableFuture<HolderLookup.Provider> registries, ResourceManager existingResources) {
+        return new Runner(packOutput, registries) {
+            @Override
+            protected RecipeProvider createRecipeProvider(HolderLookup.Provider provider, RecipeOutput recipeOutput) {
+                var location = new PackLocationInfo(DysonCubeProject.MODID, Component.empty(), PackSource.BUILT_IN, Optional.empty());
+                var generatedPack = new PathPackResources(location, packOutput.getOutputFolder());
+                var packs = Stream.concat(existingResources.listPacks(), Stream.of(generatedPack)).toList();
+                var resources = new MultiPackResourceManager(PackType.SERVER_DATA, packs);
+                var staticRegistries = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+                var tags = TagLoader.loadTagsForExistingRegistries(resources, staticRegistries);
+                tags.forEach(Registry.PendingTags::apply);
+                var registryData = RegistryDataLoader.load(resources, staticRegistries.listRegistries().toList(),
+                        RegistryDataLoader.WORLDGEN_REGISTRIES, Util.backgroundExecutor(), tags).join();
+                var componentsContext = HolderLookup.Provider.create(Stream.concat(staticRegistries.listRegistries(), registryData.listRegistries()));
+                BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(componentsContext)
+                        .forEach(DataComponentInitializers.PendingComponents::apply);
+                return new DCPRecipesProvider(provider, recipeOutput);
+            }
+
+            @Override
+            public String getName() {
+                return "Dyson Cube Project recipes";
+            }
+        };
     }
 
     @Override
-    public void buildRecipes(RecipeOutput consumer) {
+    public void buildRecipes() {
+        var consumer = this.output;
         TitaniumShapedRecipeBuilder.shapedRecipe(DCPContent.Blocks.EM_RAILEJECTOR_CONTROLLER.block().get())
                 .pattern("DRB")
                 .pattern("RCB")

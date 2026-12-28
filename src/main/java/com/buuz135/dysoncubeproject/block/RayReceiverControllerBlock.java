@@ -3,8 +3,8 @@ package com.buuz135.dysoncubeproject.block;
 import com.buuz135.dysoncubeproject.DCPContent;
 import com.buuz135.dysoncubeproject.block.tile.RayReceiverBlockEntity;
 import com.buuz135.dysoncubeproject.multiblock.MultiblockStructure;
-import com.buuz135.dysoncubeproject.world.DysonSphereStructure;
 import com.buuz135.dysoncubeproject.world.DysonSphereProgressSavedData;
+import com.buuz135.dysoncubeproject.world.DysonSphereStructure;
 import com.hrznstudio.titanium.block.BasicTileBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -39,7 +39,7 @@ public class RayReceiverControllerBlock extends DefaultMultiblockControllerBlock
             Block.box(24, 4, 0, 32, 10, 16),
 
             //TOP PART
-            Block.box(-16, 32 + 0, -16, 32, 32 + 4, 32),
+            Block.box(-16, 32, -16, 32, 32 + 4, 32),
             Block.box(-16, 32 + 4, -16, 32, 32 + 8, -13),
             Block.box(-16, 32 + 4, 29, 32, 32 + 8, 32),
             Block.box(29, 32 + 4, -13, 32, 32 + 8, 29),
@@ -48,8 +48,8 @@ public class RayReceiverControllerBlock extends DefaultMultiblockControllerBlock
             Block.box(4, 32 + 12, 4, 12, 32 + 28, 12),
             Block.box(-2, 32 + 27, -2, 18, 32 + 32, 18),
 
-            Block.box(5, 64 + 0, 12, 11, 64 + 18, 16),
-            Block.box(5, 64 + 0, 0, 11, 64 + 18, 4)
+            Block.box(5, 64, 12, 11, 64 + 18, 16),
+            Block.box(5, 64, 0, 11, 64 + 18, 4)
 
     ).reduce((v1, v2) -> Shapes.join(v1, v2, BooleanOp.OR)).get();
     private static final VoxelShape CONTROLLER_LOCAL_SHAPE = Shapes.join(SHAPE, Block.box(0, 0, 0, 16, 15.9, 16), BooleanOp.AND);
@@ -109,25 +109,23 @@ public class RayReceiverControllerBlock extends DefaultMultiblockControllerBlock
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        super.onRemove(state, level, pos, newState, isMoving);
-        if (level instanceof ServerLevel) {
-            level.setBlockAndUpdate(pos.offset(-1, 0, 0), Blocks.AIR.defaultBlockState());
-            level.setBlockAndUpdate(pos.offset(1, 0, 0), Blocks.AIR.defaultBlockState());
-            level.setBlockAndUpdate(pos.offset(0, 0, -1), Blocks.AIR.defaultBlockState());
-            level.setBlockAndUpdate(pos.offset(0, 0, 1), Blocks.AIR.defaultBlockState());
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean isMoving) {
+        super.affectNeighborsAfterRemoval(state, level, pos, isMoving);
+        MultiblockStructureBlock.removeStructure(level, pos, pos.offset(-1, 0, 0));
+        MultiblockStructureBlock.removeStructure(level, pos, pos.offset(1, 0, 0));
+        MultiblockStructureBlock.removeStructure(level, pos, pos.offset(0, 0, -1));
+        MultiblockStructureBlock.removeStructure(level, pos, pos.offset(0, 0, 1));
 
-            level.setBlockAndUpdate(pos.above(), Blocks.AIR.defaultBlockState());
-            level.setBlockAndUpdate(pos.above(2), Blocks.AIR.defaultBlockState());
-            level.setBlockAndUpdate(pos.above(3), Blocks.AIR.defaultBlockState());
-            level.setBlockAndUpdate(pos.above(4), Blocks.AIR.defaultBlockState());
+        MultiblockStructureBlock.removeStructure(level, pos, pos.above());
+        MultiblockStructureBlock.removeStructure(level, pos, pos.above(2));
+        MultiblockStructureBlock.removeStructure(level, pos, pos.above(3));
+        MultiblockStructureBlock.removeStructure(level, pos, pos.above(4));
 
-            var lowerCorner = pos.offset(-1, 2, -1);
-            for (int x = 0; x < 3; x++) {
-                for (int z = 0; z < 3; z++) {
-                    var updatedAt = lowerCorner.offset(x, 0, z);
-                    level.setBlockAndUpdate(updatedAt, Blocks.AIR.defaultBlockState());
-                }
+        var lowerCorner = pos.offset(-1, 2, -1);
+        for (int x = 0; x < 3; x++) {
+            for (int z = 0; z < 3; z++) {
+                var updatedAt = lowerCorner.offset(x, 0, z);
+                MultiblockStructureBlock.removeStructure(level, pos, updatedAt);
             }
         }
     }

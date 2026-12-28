@@ -1,11 +1,9 @@
 package com.buuz135.dysoncubeproject;
 
 import com.google.common.base.Suppliers;
-import com.hrznstudio.titanium.recipe.serializer.CodecRecipeSerializer;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.registries.DeferredRegister;
 

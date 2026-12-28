@@ -1,8 +1,8 @@
 {
   "neoforge:conditions": [
     {
-      "type": "neoforge:item_exists",
-      "item": "dysoncubeproject:solar_sail_package"
+      "type": "neoforge:registered",
+      "value": "dysoncubeproject:solar_sail_package"
     }
   ],
   "parent": "minecraft:recipes/root",

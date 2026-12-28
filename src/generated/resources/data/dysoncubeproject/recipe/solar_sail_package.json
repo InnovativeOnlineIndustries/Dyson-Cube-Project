@@ -1,19 +1,15 @@
 {
   "neoforge:conditions": [
     {
-      "type": "neoforge:item_exists",
-      "item": "dysoncubeproject:solar_sail_package"
+      "type": "neoforge:registered",
+      "value": "dysoncubeproject:solar_sail_package"
     }
   ],
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "G": {
-      "item": "dysoncubeproject:solar_sail"
-    },
-    "I": {
-      "tag": "c:storage_blocks/iron"
-    }
+    "G": "dysoncubeproject:solar_sail",
+    "I": "#c:storage_blocks/iron"
   },
   "pattern": [
     "GGG",
@@ -21,7 +17,6 @@
     "GGG"
   ],
   "result": {
-    "count": 1,
     "id": "dysoncubeproject:solar_sail_package"
   }
 }

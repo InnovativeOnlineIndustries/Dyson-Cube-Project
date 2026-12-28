@@ -1,115 +1,80 @@
 package com.buuz135.dysoncubeproject.client;
 
+import com.buuz135.dysoncubeproject.DysonCubeProject;
+import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.blaze3d.pipeline.DepthStencilState;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.platform.CompareOp;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import net.minecraft.client.renderer.RenderStateShard;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
+import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 
 public class DCPRenderTypes {
+    private static final RenderPipeline SUN_PIPELINE = pipeline("dyson_sun", "holo_hex", VertexFormat.Mode.QUADS, true);
+    private static final RenderPipeline HOLOGRAM_PIPELINE = pipeline("hologram", "hologram", VertexFormat.Mode.QUADS, false);
+    private static final RenderPipeline HEX_PIPELINE = pipeline("holo_hex", "holo_hex", VertexFormat.Mode.QUADS, false);
+    private static final RenderPipeline ELECTRIC_PIPELINE = pipeline("rail_electric", "rail_electric", VertexFormat.Mode.QUADS, false);
+    private static final RenderPipeline BEAM_PIPELINE = pipeline("rail_beam", "rail_beam", VertexFormat.Mode.QUADS, false);
 
-    private static RenderType DYSON_SUN;
-    private static RenderType HOLOGRAM;
-    private static RenderType HOLO_HEX;
-    private static RenderType RAIL_ELECTRIC_LINES;
-    private static RenderType RAIL_BEAM;
+    private static final RenderType DYSON_SUN = type("dyson_sun", SUN_PIPELINE);
+    private static final RenderType HOLOGRAM = type("hologram", HOLOGRAM_PIPELINE);
+    private static final RenderType HOLO_HEX = type("holo_hex", HEX_PIPELINE);
+    private static final RenderType RAIL_ELECTRIC_LINES = type("rail_electric", ELECTRIC_PIPELINE);
+    private static final RenderType RAIL_BEAM = type("rail_beam", BEAM_PIPELINE);
+
+    private static RenderPipeline pipeline(String name, String shaderName, VertexFormat.Mode mode, boolean sky) {
+        var shader = Identifier.fromNamespaceAndPath(DysonCubeProject.MODID, "core/" + shaderName);
+        boolean electric = name.equals("rail_electric");
+        boolean usesTextureCoordinates = electric || name.equals("rail_beam") || name.equals("holo_hex");
+        var builder = RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET, RenderPipelines.GLOBALS_SNIPPET)
+                .withLocation(Identifier.fromNamespaceAndPath(DysonCubeProject.MODID, "pipeline/" + name))
+                .withVertexShader(shader)
+                .withFragmentShader(shader)
+                .withColorTargetState(new ColorTargetState(electric ? BlendFunction.LIGHTNING : BlendFunction.TRANSLUCENT))
+                .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false))
+                .withCull(false)
+                .withVertexFormat(usesTextureCoordinates ? DefaultVertexFormat.POSITION_TEX_COLOR : DefaultVertexFormat.POSITION_COLOR, mode);
+        if (sky) builder.withShaderDefine("DYSON_SUN");
+        return builder.build();
+    }
+
+    private static RenderType type(String name, RenderPipeline pipeline) {
+        var setup = RenderSetup.builder(pipeline);
+        if (pipeline.getVertexFormatMode() == VertexFormat.Mode.QUADS && pipeline != ELECTRIC_PIPELINE)
+            setup.sortOnUpload();
+        return RenderType.create("dysoncubeproject_" + name, setup.createRenderSetup());
+    }
+
+    public static void register(RegisterRenderPipelinesEvent event) {
+        event.registerPipeline(SUN_PIPELINE);
+        event.registerPipeline(HOLOGRAM_PIPELINE);
+        event.registerPipeline(HEX_PIPELINE);
+        event.registerPipeline(ELECTRIC_PIPELINE);
+        event.registerPipeline(BEAM_PIPELINE);
+    }
 
     public static RenderType dysonSun() {
-        if (DYSON_SUN == null) {
-            RenderType.CompositeState state = RenderType.CompositeState.builder()
-                    .setShaderState(new RenderStateShard.ShaderStateShard(() -> DCPShaders.DYSON_SUN))
-                    .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
-                    .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
-                    .setCullState(RenderStateShard.NO_CULL)
-                    .setWriteMaskState(RenderStateShard.COLOR_WRITE)
-                    .createCompositeState(true);
-            DYSON_SUN = RenderType.create("dysoncubeproject_sun",
-                    DefaultVertexFormat.POSITION_COLOR,
-                    VertexFormat.Mode.QUADS,
-                    256,
-                    false,
-                    true,
-                    state);
-        }
         return DYSON_SUN;
     }
 
     public static RenderType hologram() {
-        if (HOLOGRAM == null) {
-            RenderType.CompositeState state = RenderType.CompositeState.builder()
-                    .setShaderState(new RenderStateShard.ShaderStateShard(() -> DCPShaders.HOLOGRAM))
-                    .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
-                    .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
-                    .setCullState(RenderStateShard.NO_CULL)
-                    .setWriteMaskState(RenderStateShard.COLOR_WRITE)
-                    .createCompositeState(true);
-            HOLOGRAM = RenderType.create("dysoncubeproject_hologram",
-                    DefaultVertexFormat.POSITION_COLOR,
-                    VertexFormat.Mode.QUADS,
-                    256,
-                    false,
-                    true,
-                    state);
-        }
         return HOLOGRAM;
     }
 
-    public static RenderType railElectricLines() {
-        if (RAIL_ELECTRIC_LINES == null) {
-            RenderType.CompositeState state = RenderType.CompositeState.builder()
-                    .setShaderState(new RenderStateShard.ShaderStateShard(() -> DCPShaders.RAIL_ELECTRIC))
-                    .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
-                    .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
-                    .setCullState(RenderStateShard.NO_CULL)
-                    .setWriteMaskState(RenderStateShard.COLOR_WRITE)
-                    .createCompositeState(true);
-            RAIL_ELECTRIC_LINES = RenderType.create("dysoncubeproject_rail_electric_lines",
-                    DefaultVertexFormat.POSITION_COLOR,
-                    VertexFormat.Mode.QUADS,
-                    256,
-                    false,
-                    true,
-                    state);
-        }
-        return RAIL_ELECTRIC_LINES;
-    }
-
     public static RenderType holoHex() {
-        if (HOLO_HEX == null) {
-            RenderType.CompositeState state = RenderType.CompositeState.builder()
-                    .setShaderState(new RenderStateShard.ShaderStateShard(() -> DCPShaders.HOLO_HEX))
-                    .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
-                    .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
-                    .setCullState(RenderStateShard.NO_CULL)
-                    .setWriteMaskState(RenderStateShard.COLOR_WRITE)
-                    .createCompositeState(true);
-            HOLO_HEX = RenderType.create("dysoncubeproject_holo_hex",
-                    DefaultVertexFormat.POSITION_COLOR,
-                    VertexFormat.Mode.QUADS,
-                    256,
-                    false,
-                    true,
-                    state);
-        }
         return HOLO_HEX;
     }
 
+    public static RenderType railElectricLines() {
+        return RAIL_ELECTRIC_LINES;
+    }
+
     public static RenderType railBeam() {
-        if (RAIL_BEAM == null) {
-            RenderType.CompositeState state = RenderType.CompositeState.builder()
-                    .setShaderState(new RenderStateShard.ShaderStateShard(() -> DCPShaders.RAIL_BEAM))
-                    .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
-                    .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
-                    .setCullState(RenderStateShard.NO_CULL)
-                    .setWriteMaskState(RenderStateShard.COLOR_WRITE)
-                    .createCompositeState(true);
-            RAIL_BEAM = RenderType.create("dysoncubeproject_rail_beam",
-                    DefaultVertexFormat.POSITION_COLOR,
-                    VertexFormat.Mode.QUADS,
-                    256,
-                    false,
-                    true,
-                    state);
-        }
         return RAIL_BEAM;
     }
 }

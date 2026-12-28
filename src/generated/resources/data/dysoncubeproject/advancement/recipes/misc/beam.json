@@ -1,8 +1,8 @@
 {
   "neoforge:conditions": [
     {
-      "type": "neoforge:item_exists",
-      "item": "dysoncubeproject:beam"
+      "type": "neoforge:registered",
+      "value": "dysoncubeproject:beam"
     }
   ],
   "parent": "minecraft:recipes/root",

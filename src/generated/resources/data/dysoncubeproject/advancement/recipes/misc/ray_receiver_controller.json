@@ -1,8 +1,8 @@
 {
   "neoforge:conditions": [
     {
-      "type": "neoforge:item_exists",
-      "item": "dysoncubeproject:ray_receiver_controller"
+      "type": "neoforge:registered",
+      "value": "dysoncubeproject:ray_receiver_controller"
     }
   ],
   "parent": "minecraft:recipes/root",

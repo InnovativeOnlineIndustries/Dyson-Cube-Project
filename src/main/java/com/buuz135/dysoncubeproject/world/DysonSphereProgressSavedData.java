@@ -1,20 +1,32 @@
 package com.buuz135.dysoncubeproject.world;
 
 
+import com.buuz135.dysoncubeproject.DysonCubeProject;
+import net.minecraft.SharedConstants;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
+import net.minecraft.world.level.storage.LevelResource;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.util.HashMap;
 
 public class DysonSphereProgressSavedData extends SavedData {
 
     public static final String ID = "dyson_sphere_progress";
 
-    private HashMap<String, DysonSphereStructure> spheres;
-    private HashMap<String, String> subscribedPlayers;
+    private static final SavedDataType<DysonSphereProgressSavedData> TYPE = new SavedDataType<>(
+            Identifier.fromNamespaceAndPath(DysonCubeProject.MODID, ID), context -> new DysonSphereProgressSavedData(),
+            context -> CompoundTag.CODEC.xmap(tag -> load(context.registryAccess(), tag),
+                    data -> data.save(new CompoundTag(), context.registryAccess())));
+    private final HashMap<String, DysonSphereStructure> spheres;
+    private final HashMap<String, String> subscribedPlayers;
 
     public DysonSphereProgressSavedData() {
         super();
@@ -25,28 +37,40 @@ public class DysonSphereProgressSavedData extends SavedData {
     public static DysonSphereProgressSavedData get(Level level) {
         if (level instanceof ServerLevel serverLevel) {
             ServerLevel serverWorld = serverLevel.getServer().getLevel(Level.OVERWORLD);
-            DysonSphereProgressSavedData data = serverWorld.getDataStorage().computeIfAbsent(
-                    new Factory<>(DysonSphereProgressSavedData::new, (compoundTag, provider) -> DysonSphereProgressSavedData.load(provider, compoundTag)), ID);
-            return data;
+            var storage = serverWorld.getDataStorage();
+            var data = storage.get(TYPE);
+            if (data != null) return data;
+            var legacyFile = serverWorld.getServer().getWorldPath(LevelResource.ROOT).resolve("data").resolve(ID + ".dat");
+            if (Files.isRegularFile(legacyFile)) {
+                try {
+                    var tag = storage.readTagFromDisk(legacyFile, null, SharedConstants.getCurrentVersion().dataVersion().version());
+                    data = load(serverWorld.registryAccess(), tag.getCompoundOrEmpty("data"));
+                    storage.set(TYPE, data);
+                    data.setDirty();
+                    return data;
+                } catch (IOException exception) {
+                    throw new UncheckedIOException("Failed to load " + legacyFile, exception);
+                }
+            }
+            return storage.computeIfAbsent(TYPE);
         }
         return null;
     }
 
     public static DysonSphereProgressSavedData load(HolderLookup.Provider provider, CompoundTag compoundTag) {
         var data = new DysonSphereProgressSavedData();
-        var spheres = compoundTag.getCompound("spheres");
-        for (String key : spheres.getAllKeys()) {
+        var spheres = compoundTag.getCompoundOrEmpty("spheres");
+        for (String key : spheres.keySet()) {
             data.spheres.put(key, new DysonSphereStructure());
-            data.spheres.get(key).deserializeNBT(provider, spheres.getCompound(key));
+            data.spheres.get(key).deserializeNBT(provider, spheres.getCompoundOrEmpty(key));
         }
-        var subscribedPlayers = compoundTag.getCompound("subscribedPlayers");
-        for (String key : subscribedPlayers.getAllKeys()) {
-            data.subscribedPlayers.put(key, subscribedPlayers.getString(key));
+        var subscribedPlayers = compoundTag.getCompoundOrEmpty("subscribedPlayers");
+        for (String key : subscribedPlayers.keySet()) {
+            data.subscribedPlayers.put(key, subscribedPlayers.getStringOr(key, key));
         }
         return data;
     }
 
-    @Override
     public CompoundTag save(CompoundTag compoundTag, HolderLookup.Provider provider) {
         var spheres = new CompoundTag();
         for (String key : this.spheres.keySet()) {

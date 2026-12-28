@@ -5,7 +5,7 @@ import java.text.DecimalFormat;
 public class NumberUtils {
 
     private static final String[] suffixes = {"", "K", "M", "B", "T", "Q", "Qi", "Sx", "Sp", "O"};
-    private static DecimalFormat formatterWithUnits = new DecimalFormat("####0.#");
+    private static final DecimalFormat formatterWithUnits = new DecimalFormat("####0.#");
 
     /*public static String getFormatedBigNumber(double number) {
         if (number >= 1000000000) { //BILLION

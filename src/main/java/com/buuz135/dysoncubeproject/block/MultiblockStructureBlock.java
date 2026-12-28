@@ -3,7 +3,6 @@ package com.buuz135.dysoncubeproject.block;
 import com.buuz135.dysoncubeproject.DCPContent;
 import com.buuz135.dysoncubeproject.block.tile.MultiblockStructureBlockEntity;
 import com.hrznstudio.titanium.block.BasicTileBlock;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -13,10 +12,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -30,15 +27,12 @@ public class MultiblockStructureBlock extends BasicTileBlock<MultiblockStructure
         super(Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion().noLootTable(), MultiblockStructureBlockEntity.class);
     }
 
-    @Override
-    public BlockEntityType.BlockEntitySupplier<?> getTileEntityFactory() {
-        return (blockPos, blockState) ->
-                new MultiblockStructureBlockEntity((BasicTileBlock<MultiblockStructureBlockEntity>) DCPContent.Blocks.MULTIBLOCK_STRUCTURE.block().get(), DCPContent.Blocks.MULTIBLOCK_STRUCTURE.type().get(), blockPos, blockState);
-    }
-
-    @Override
-    public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
-        return super.getStateForPlacement(context);
+    public static void removeStructure(Level level, BlockPos controllerPos, BlockPos at) {
+        if (level.getBlockState(at).is(DCPContent.Blocks.MULTIBLOCK_STRUCTURE.getBlock())
+                && level.getBlockEntity(at) instanceof MultiblockStructureBlockEntity part
+                && controllerPos.equals(part.getControllerPos())) {
+            level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
+        }
     }
 
     public static void createStructure(Level level, BlockPos controllerPos, BlockPos at) {
@@ -59,7 +53,7 @@ public class MultiblockStructureBlock extends BasicTileBlock<MultiblockStructure
         if (!(controllerBlock instanceof DefaultMultiblockControllerBlock<?> controller)) return Shapes.empty();
 
         // Get the controller's full shape (may extend beyond [0,16])
-        VoxelShape controllerShape = ((DefaultMultiblockControllerBlock) controllerBlock).getMultiblockStructure().getShape();
+        VoxelShape controllerShape = ((DefaultMultiblockControllerBlock) controllerBlock).getMultiblockStructure().shape();
         if (controllerShape.isEmpty()) return Shapes.empty();
         // Compute the 16x16x16 cube in controller-local coordinates for the current block
         int dx = currentPos.getX() - controllerPos.getX();
@@ -92,14 +86,14 @@ public class MultiblockStructureBlock extends BasicTileBlock<MultiblockStructure
     }
 
     @Override
-    public void onRemove(BlockState state, Level worldIn, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (worldIn.getBlockEntity(pos) instanceof MultiblockStructureBlockEntity blockEntity) {
-            var controllerPos = blockEntity.getControllerPos();
-            if (controllerPos != null && worldIn.getBlockState(controllerPos).getBlock() instanceof DefaultMultiblockControllerBlock<?>) {
-                worldIn.destroyBlock(controllerPos, true);
-            }
-        }
-        super.onRemove(state, worldIn, pos, newState, isMoving);
+    public BlockEntityType.BlockEntitySupplier<?> getTileEntityFactory() {
+        return (blockPos, blockState) ->
+                new MultiblockStructureBlockEntity((BasicTileBlock<MultiblockStructureBlockEntity>) DCPContent.Blocks.MULTIBLOCK_STRUCTURE.block().get(), DCPContent.Blocks.MULTIBLOCK_STRUCTURE.type().get(), blockPos, blockState);
+    }
+
+    @Override
+    public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
+        return super.getStateForPlacement(context);
     }
 
     @Override
@@ -127,7 +121,7 @@ public class MultiblockStructureBlock extends BasicTileBlock<MultiblockStructure
     }
 
     @Override
-    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData, Player player) {
         if (level.getBlockEntity(pos) instanceof MultiblockStructureBlockEntity be) {
             BlockPos controllerPos = be.getControllerPos();
             if (controllerPos != null) {

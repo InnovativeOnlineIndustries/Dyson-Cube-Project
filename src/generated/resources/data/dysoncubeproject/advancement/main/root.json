@@ -10,7 +10,6 @@
       "translate": "advancement.dysoncubeproject.root.description"
     },
     "icon": {
-      "count": 1,
       "id": "dysoncubeproject:em_railejector_controller"
     },
     "show_toast": false,

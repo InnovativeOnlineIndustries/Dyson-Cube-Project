@@ -1,6 +1,5 @@
 package com.buuz135.dysoncubeproject.block;
 
-import com.buuz135.dysoncubeproject.block.tile.MultiblockStructureBlockEntity;
 import com.buuz135.dysoncubeproject.multiblock.MultiblockStructure;
 import com.hrznstudio.titanium.block.RotatableBlock;
 import com.hrznstudio.titanium.block.tile.BasicTile;

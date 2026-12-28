@@ -1,7 +1,6 @@
 package com.buuz135.dysoncubeproject.datagen;
 
 
-import com.buuz135.dysoncubeproject.DCPContent;
 import com.hrznstudio.titanium.datagenerator.loot.TitaniumLootTableProvider;
 import com.hrznstudio.titanium.datagenerator.loot.block.BasicBlockLootTables;
 import net.minecraft.core.HolderLookup;

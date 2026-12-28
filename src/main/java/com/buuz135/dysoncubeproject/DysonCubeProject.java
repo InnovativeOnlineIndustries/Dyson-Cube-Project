@@ -6,8 +6,8 @@ import com.buuz135.dysoncubeproject.client.ClientSetup;
 import com.buuz135.dysoncubeproject.datagen.*;
 import com.buuz135.dysoncubeproject.network.ClientSubscribeSphereMessage;
 import com.buuz135.dysoncubeproject.network.DysonSphereSyncMessage;
-import com.buuz135.dysoncubeproject.world.DysonSphereStructure;
 import com.buuz135.dysoncubeproject.world.DysonSphereProgressSavedData;
+import com.buuz135.dysoncubeproject.world.DysonSphereStructure;
 import com.hrznstudio.titanium.event.handler.EventManager;
 import com.hrznstudio.titanium.module.ModuleController;
 import com.hrznstudio.titanium.network.NetworkHandler;
@@ -15,17 +15,18 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.logging.LogUtils;
-import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.*;
-import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -37,9 +38,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import org.slf4j.Logger;
 
-import java.util.ArrayList;
 import java.util.List;
-
 
 @Mod(DysonCubeProject.MODID)
 public class DysonCubeProject extends ModuleController {
@@ -57,7 +56,7 @@ public class DysonCubeProject extends ModuleController {
         if (dist == Dist.CLIENT) ClientSetup.init();
 
         EventManager.forge(LevelTickEvent.Pre.class).process(post -> {
-            if (post.getLevel() instanceof ServerLevel serverLevel && serverLevel.dimensionTypeRegistration().getRegisteredName().equals(BuiltinDimensionTypes.OVERWORLD.location().toString())) {
+            if (post.getLevel() instanceof ServerLevel serverLevel && serverLevel.dimension() == Level.OVERWORLD) {
                 var data = DysonSphereProgressSavedData.get(serverLevel);
                 if (post.getLevel().getGameTime() % 4 == 0) {
                     var packet = new DysonSphereSyncMessage(data.save(new CompoundTag(), serverLevel.getServer().registryAccess()));
@@ -73,25 +72,25 @@ public class DysonCubeProject extends ModuleController {
             }
         }).subscribe();
         EventManager.mod(RegisterCapabilitiesEvent.class).process(event -> {
-            event.registerBlock(Capabilities.ItemHandler.BLOCK, (level, blockPos, blockState, blockEntity, direction) -> {
+            event.registerBlock(Capabilities.Item.BLOCK, (level, blockPos, blockState, blockEntity, direction) -> {
                 if (level instanceof ServerLevel serverLevel && blockEntity instanceof EMRailEjectorBlockEntity emRailEjectorBlockEntity && direction == Direction.DOWN) {
                     return emRailEjectorBlockEntity.getInput();
                 }
                 return null;
             }, DCPContent.Blocks.EM_RAILEJECTOR_CONTROLLER.getBlock());
-            event.registerBlock(Capabilities.EnergyStorage.BLOCK, (level, blockPos, blockState, blockEntity, direction) -> {
+            event.registerBlock(Capabilities.Energy.BLOCK, (level, blockPos, blockState, blockEntity, direction) -> {
                 if (level instanceof ServerLevel serverLevel && blockEntity instanceof EMRailEjectorBlockEntity emRailEjectorBlockEntity && direction == Direction.DOWN) {
                     return emRailEjectorBlockEntity.getPower();
                 }
                 return null;
             }, DCPContent.Blocks.EM_RAILEJECTOR_CONTROLLER.getBlock());
-            event.registerBlock(Capabilities.EnergyStorage.BLOCK, (level, blockPos, blockState, blockEntity, direction) -> {
+            event.registerBlock(Capabilities.Energy.BLOCK, (level, blockPos, blockState, blockEntity, direction) -> {
                 if (level instanceof ServerLevel serverLevel && level.getBlockEntity(blockPos.below()) instanceof EMRailEjectorBlockEntity emRailEjectorBlockEntity) {
                     return emRailEjectorBlockEntity.getPower();
                 }
                 return null;
             }, DCPContent.Blocks.MULTIBLOCK_STRUCTURE.getBlock());
-            event.registerBlock(Capabilities.EnergyStorage.BLOCK, (level, blockPos, blockState, blockEntity, direction) -> {
+            event.registerBlock(Capabilities.Energy.BLOCK, (level, blockPos, blockState, blockEntity, direction) -> {
                 if (level instanceof ServerLevel serverLevel && blockEntity instanceof RayReceiverBlockEntity rayReceiverBlockEntity && direction == Direction.DOWN) {
                     return rayReceiverBlockEntity.getEnergyStorageComponent();
                 }
@@ -106,10 +105,10 @@ public class DysonCubeProject extends ModuleController {
                 if (data != null) {
                     return SharedSuggestionProvider.suggest(data.getSpheres().keySet(), builder);
                 }
-                return SharedSuggestionProvider.suggest(java.util.List.of(), builder);
+                return SharedSuggestionProvider.suggest(List.of(), builder);
             };
             dispatcher.register(Commands.literal("dysoncubeproject")
-                    .requires(source -> source.hasPermission(4))
+                    .requires(Commands.hasPermission(Commands.LEVEL_OWNERS))
                     .then(Commands.literal("set")
                             .then(Commands.literal("beams")
                                     .then(Commands.argument("sphereId", StringArgumentType.string()).suggests(sphereIdSuggestions)
@@ -125,7 +124,7 @@ public class DysonCubeProject extends ModuleController {
                                                         final int clamped = Math.max(0, Math.min(input, config.getMaxBeams()));
                                                         config.setBeams(clamped);
                                                         data.setDirty();
-                                                        source.sendSuccess(() -> net.minecraft.network.chat.Component.literal("Set beams for sphere '" + sphereId + "' to " + clamped), true);
+                                                        source.sendSuccess(() -> Component.literal("Set beams for sphere '" + sphereId + "' to " + clamped), true);
                                                         return 1;
                                                     })))))
                     .then(Commands.literal("set")
@@ -143,7 +142,7 @@ public class DysonCubeProject extends ModuleController {
                                                         final int clamped = Math.max(0, Math.min(input, config.getMaxSolarPanels()));
                                                         config.setSolarPanels(clamped);
                                                         data.setDirty();
-                                                        source.sendSuccess(() -> net.minecraft.network.chat.Component.literal("Set solar panels for sphere '" + sphereId + "' to " + clamped), true);
+                                                        source.sendSuccess(() -> Component.literal("Set solar panels for sphere '" + sphereId + "' to " + clamped), true);
                                                         return 1;
                                                     })))))
                     .then(Commands.literal("add")
@@ -161,7 +160,7 @@ public class DysonCubeProject extends ModuleController {
                                                         int newVal = Math.max(0, Math.min(config.getBeams() + delta, config.getMaxBeams()));
                                                         config.setBeams(newVal);
                                                         data.setDirty();
-                                                        source.sendSuccess(() -> net.minecraft.network.chat.Component.literal("Beams for sphere '" + sphereId + "' is now " + newVal), true);
+                                                        source.sendSuccess(() -> Component.literal("Beams for sphere '" + sphereId + "' is now " + newVal), true);
                                                         return 1;
                                                     })))))
                     .then(Commands.literal("add")
@@ -179,7 +178,7 @@ public class DysonCubeProject extends ModuleController {
                                                         int newVal = Math.max(0, Math.min(config.getSolarPanels() + delta, config.getMaxSolarPanels()));
                                                         config.setSolarPanels(newVal);
                                                         data.setDirty();
-                                                        source.sendSuccess(() -> net.minecraft.network.chat.Component.literal("Solar panels for sphere '" + sphereId + "' is now " + newVal), true);
+                                                        source.sendSuccess(() -> Component.literal("Solar panels for sphere '" + sphereId + "' is now " + newVal), true);
                                                         return 1;
                                                     })))))
             );
@@ -187,20 +186,11 @@ public class DysonCubeProject extends ModuleController {
         DCPAttachments.DR.register(modEventBus);
     }
 
-
-    @Override
-    protected void initModules() {
-        addCreativeTab("main", () -> new ItemStack(DCPContent.Blocks.EM_RAILEJECTOR_CONTROLLER), "dyson_cube_project", DCPContent.TAB);
-        DCPContent.Blocks.init();
-        DCPContent.Items.init();
-        DCPContent.Sounds.init();
-    }
-
     public static void publishAdvancements(ServerLevel server, DysonSphereProgressSavedData data) {
         for (String player : data.getSubscribedPlayers().keySet()) {
             ServerPlayer serverPlayer = null;
             for (ServerPlayer player1 : server.getServer().getPlayerList().getPlayers()) {
-                if (player1.getGameProfile().getId().toString().equals(player)) {
+                if (player1.getUUID().toString().equals(player)) {
                     serverPlayer = player1;
                     break;
                 }
@@ -215,7 +205,7 @@ public class DysonCubeProject extends ModuleController {
             var amounts = new int[]{5, 15, 25, 50, 75, 100};
             for (int amount : amounts) {
                 if (progress >= amount) {
-                    var advancement = server.getServer().getAdvancements().get(ResourceLocation.fromNamespaceAndPath(MODID, "main/em_railejector_controller/" + amount));
+                    var advancement = server.getServer().getAdvancements().get(Identifier.fromNamespaceAndPath(MODID, "main/em_railejector_controller/" + amount));
                     if (advancement != null) {
                         var progressData = serverPlayer.getAdvancements().getOrStartProgress(advancement);
                         if (!progressData.isDone()) {
@@ -230,14 +220,27 @@ public class DysonCubeProject extends ModuleController {
     }
 
     @Override
+    protected void initModules() {
+        addCreativeTab("main", () -> new ItemStack(DCPContent.Blocks.EM_RAILEJECTOR_CONTROLLER), "dyson_cube_project", DCPContent.TAB);
+        DCPContent.Blocks.init();
+        DCPContent.Items.init();
+        DCPContent.Sounds.init();
+    }
+
+    @Override
     public void addDataProvider(GatherDataEvent event) {
         super.addDataProvider(event);
-        event.addProvider(new DCPBlockstateProvider(event.getGenerator(), MODID, event.getExistingFileHelper()));
-        event.addProvider(new DCPLangItemProvider(event.getGenerator(), MODID, "en_us"));
-        event.addProvider(new DCPRecipesProvider(event.getGenerator(), () -> new ArrayList<>(), event.getLookupProvider()));
-        event.addProvider(new DCPLootTableDataProvider(event.getGenerator(), () -> List.of(DCPContent.Blocks.EM_RAILEJECTOR_CONTROLLER.getBlock(),
-                DCPContent.Blocks.RAY_RECEIVER_CONTROLLER.getBlock()), event.getLookupProvider()));
-        event.addProvider(new DCPBlockTagsProvider(event.getGenerator().getPackOutput(), event.getLookupProvider(), MODID, event.getExistingFileHelper()));
-        event.addProvider(new DCPAdvancementProvider(event.getGenerator().getPackOutput(), event.getLookupProvider(), event.getExistingFileHelper()));
+        var output = event.getGenerator().getPackOutput();
+        if (event instanceof GatherDataEvent.Client) {
+            event.addProvider(new DCPBlockstateProvider(output));
+            event.addProvider(new DCPLangItemProvider(event.getGenerator(), MODID, "en_us"));
+        }
+        if (event instanceof GatherDataEvent.Server) {
+            event.addProvider(new DCPBlockTagsProvider(output, event.getLookupProvider()));
+            event.addProvider(DCPRecipesProvider.runner(output, event.getLookupProvider(), event.getResourceManager(PackType.SERVER_DATA)));
+            event.addProvider(new DCPLootTableDataProvider(event.getGenerator(), () -> List.of(DCPContent.Blocks.EM_RAILEJECTOR_CONTROLLER.getBlock(),
+                    DCPContent.Blocks.RAY_RECEIVER_CONTROLLER.getBlock()), event.getLookupProvider()));
+            event.addProvider(new DCPAdvancementProvider(output, event.getLookupProvider()));
+        }
     }
 }
